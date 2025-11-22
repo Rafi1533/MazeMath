@@ -1,0 +1,1436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- Comments are added by team FrontierX for better understanding of logic of the game.--> 
+  <!-- Developed By Team FrontierX.
+   Team Members:
+   1. Abdullah AL Rafi, Email: 2002015@icte.uftb.ac.bd
+   2. Sazia Sultana Shammi, Email: 2002006@icte.uftb.ac.bd
+   3. Shoheduzzaman Basunia Sakib, Email: 2002033@icte.uftb.ac.bd 
+   We are from University of Frontier Technology, Bangladesh.
+   -->
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>MathMaze</title>
+  <style>
+    :root {
+      --bg: #f5f7fb;
+      --panel: #ffffff;
+      --accent: #2b8a3e;
+      --muted: #6b7280;
+      --text: #111;
+      --border: #e6e9ef;
+      --shadow: rgba(20,30,60,0.08);
+      --hud-bg: rgba(255,255,255,0.92);
+      --overlay-bg: linear-gradient(180deg, rgba(10,10,10,0.45), rgba(10,10,10,0.6));
+      --question-bg: #ffffff;
+      --question-border: #e6eef1;
+      --end-bg: rgba(0,0,0,0.5);
+      --end-card-bg: #fff;
+      --end-border: var(--accent);
+    }
+    :root.dark {
+      --bg: #0f0f0f;
+      --panel: #1a1a1a;
+      --accent: #10b981;
+      --muted: #9ca3af;
+      --text: #f9fafb;
+      --border: #2a2a2a;
+      --shadow: rgba(0,0,0,0.3);
+      --hud-bg: rgba(26,26,26,0.92);
+      --overlay-bg: linear-gradient(180deg, rgba(0,0,0,0.7), rgba(0,0,0,0.8));
+      --question-bg: #1f1f1f;
+      --question-border: #333;
+      --end-bg: rgba(0,0,0,0.8);
+      --end-card-bg: #1a1a1a;
+      --end-border: var(--accent);
+    }
+    body.dark #gamePanel {
+      --panel: #ffffff;
+      --shadow: rgba(20,30,60,0.08);
+      --hud-bg: rgba(255,255,255,0.92);
+      --text: #111;
+      --border: #e6e9ef;
+      --overlay-bg: linear-gradient(180deg, rgba(10,10,10,0.45), rgba(10,10,10,0.6));
+      --question-bg: #ffffff;
+      --question-border: #e6eef1;
+      --end-bg: rgba(0,0,0,0.5);
+      --end-card-bg: #fff;
+      --end-border: var(--accent);
+      --muted: #6b7280;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;font-family:Inter,ui-sans-serif,system-ui,Segoe UI,Roboto,Helvetica,Arial;background:var(--bg);color:var(--text)}
+    header{display:flex;align-items:center;justify-content:space-between;padding:14px 20px;border-bottom:1px solid var(--border);background:linear-gradient(180deg,var(--panel),color-mix(in srgb, var(--panel) 50%, white))}
+    header h1{font-size:18px;margin:0;font-weight:600}
+    header .controls{display:flex;gap:8px;align-items:center}
+    button.btn{background:var(--accent);color:#fff;border:none;padding:8px 12px;border-radius:8px;cursor:pointer;font-weight:600}
+    button.secondary{background:var(--accent);color:#fff;border:none;padding:8px 12px;border-radius:8px;cursor:pointer;font-weight:600}
+    button.secondary:hover{background:var(--accent);color:#fff}
+    main{display:flex;gap:20px;padding:20px;align-items:flex-start;justify-content:center}
+    /* panel containing the canvas */
+    #gamePanel{width:760px;background:var(--panel);border-radius:12px;box-shadow:0 6px 20px var(--shadow);padding:12px;position:relative;overflow:hidden}
+    #gameContainer{position:relative;width:720px;height:600px;border-radius:8px;overflow:hidden;background:linear-gradient(180deg,#e6f3ea,#dff0e4); background-image: url('https://images.pexels.com/photos/2074766/pexels-photo-2074766.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=1'); background-size: cover; background-position: center;}
+    canvas{display:block;width:100%;height:100%;background:linear-gradient(180deg,#cfe9d5,#b8e0be);image-rendering:crisp-edges}
+    .hud{position:absolute;top:12px;left:12px;display:flex;gap:12px;padding:8px 12px;border-radius:10px;background:var(--hud-bg);backdrop-filter:blur(4px);box-shadow:0 2px 8px var(--shadow);z-index:40}
+    .hud span{font-weight:600;color:var(--text)}
+    footer{padding:16px;text-align:center;color:var(--muted);font-size:13px}
+    aside{width:240px}
+    .panel{padding:12px;border-radius:12px;background:var(--panel);margin-bottom:12px;box-shadow:0 6px 16px var(--shadow)}
+    .small{font-size:13px;color:var(--muted)}
+    /* START: Fullscreen preview style (will be shown ON page load when starting) */
+    #previewFull {
+      position:fixed;
+      inset:0;
+      background: url('bg.png') center/cover no-repeat;
+      z-index:120;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      pointer-events:auto;
+    }
+    #previewCanvasWrap {
+      width:100%;
+      height:100%;
+      display:block;
+      position:relative;
+    }
+    #previewTitle {
+      position:fixed;
+      top:20px;
+      left:50%;
+      transform:translateX(-50%);
+      z-index:130;
+      text-align:center;
+      color:#fff;
+      text-shadow:0 2px 4px rgba(0,0,0,0.5);
+    }
+    #previewTitle h2 { margin:0; font-size:32px; font-weight:700; }
+    #previewTitle p { margin:5px 0 0; font-size:16px; opacity:0.9; }
+    #previewTitle .zoom-control {
+      margin-top:10px;
+      padding:8px;
+      background:rgba(255, 255, 255, 0.683);
+      border-radius:8px;
+      backdrop-filter:blur(10px);
+    }
+    #previewTitle .zoom-control label {
+      color:#434343;
+      font-size:14px;
+      display:block;
+      margin-bottom:5px;
+    }
+    #previewTitle .zoom-control input[type="range"] {
+      width:250px;
+      height:6px;
+      -webkit-appearance: none;
+      background: rgba(0, 0, 0, 0.2);
+      border-radius:3px;
+      outline:none;
+    }
+    #previewTitle .zoom-control input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px;
+      height: 6px;
+      background: #fff;
+      border-radius: 3px;
+      cursor: pointer;
+    }
+    #previewSkip {
+      position:fixed;
+      right:18px;
+      bottom:18px;
+      z-index:200;
+      padding:10px 14px;
+      border-radius:10px;
+      background:rgba(255,255,255,0.9);
+      border:1px solid rgba(0,0,0,0.06);
+      font-weight:700;
+      cursor:pointer;
+      box-shadow:0 8px 20px rgba(0,0,0,0.18);
+    }
+    #previewSkip:hover{transform:translateY(-2px);transition:transform .18s}
+    /* hide other UI while previewing */
+    .muted-during-preview{opacity:0;pointer-events:none;user-select:none}
+    /* Question overlay (door based) */
+    #overlay{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:var(--overlay-bg);z-index:140; opacity:0; transition: opacity 0.3s ease;}
+    .questionCard{width:680px;background:var(--question-bg);border-radius:12px;padding:16px;border:2px solid var(--question-border);text-align:center;box-shadow:0 20px 60px rgba(0,0,0,0.24);display:flex;flex-direction:column;gap:12px;align-items:center; animation: slideUp 0.4s ease-out;}
+    @keyframes slideUp {
+      from { transform: translateY(50px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .questionCard h2{margin:0;font-size:18px;color:var(--text)}
+    .questionCard p{margin:0;font-size:18px;font-weight:700;color:var(--text)}
+    .doorRow{display:flex;gap:28px;margin-top:12px;justify-content:center;align-items:flex-end;width:100%}
+    .door{width:240px;height:260px;border-radius:12px;background:#7a5a3f;border:6px solid #5a3f2a;position:relative;overflow:hidden;box-shadow:0 18px 44px rgba(0,0,0,0.28);transform-origin:center bottom;transition:transform 600ms cubic-bezier(.2,.9,.3,1), box-shadow 300ms; cursor:pointer;}
+    .door:hover { transform: scale(1.05); transition: transform 0.2s ease, box-shadow 0.2s ease; box-shadow: 0 25px 50px rgba(0,0,0,0.35); }
+    .door .panel{position:absolute;inset:18px;display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff;font-size:22px;line-height:1.1;text-align:center;padding:8px;border-radius:8px;background:linear-gradient(180deg, rgba(0,0,0,0.08), rgba(255,255,255,0.02))}
+    .door.left{background:linear-gradient(180deg,#6b4a33,#4a321f)}
+    .door.right{background:linear-gradient(180deg,#5a3f2a,#3f2916)}
+    .door.open{transform:translateY(-48px) scale(1.02);box-shadow:0 32px 70px rgba(0,0,0,0.46)}
+    .door.correctGlow{box-shadow:0 28px 60px rgba(16,185,129,0.25), 0 0 40px rgba(16,185,129,0.12); border-color: #10b981}
+    .door.wrongGlow{box-shadow:0 28px 60px rgba(239,68,68,0.25), 0 0 40px rgba(239,68,68,0.12); border-color: #ef4444}
+    .doorLabel{font-size:12px;color:#fff;opacity:0.95;position:absolute;left:12px;bottom:8px}
+    .questionBoard{background:linear-gradient(180deg,var(--panel),color-mix(in srgb, var(--panel) 50%, white));padding:12px;border-radius:8px;box-shadow:0 8px 18px rgba(0,0,0,0.06);font-weight:700;color:var(--text)}
+    /* End screen */
+    #endScreen{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:var(--end-bg);z-index:150;}
+    .endCard{background:var(--end-card-bg);border-radius:24px;padding:60px;text-align:center;box-shadow:0 30px 80px rgba(0,0,0,0.4);max-width:500px; animation: slideUp 0.5s ease-out; border: 2px solid var(--end-border);}
+    .endCard h2{margin:0 0 30px;font-size:32px;color:var(--accent); font-weight:800; text-shadow: 0 2px 4px rgba(0,0,0,0.1);}
+    .endCard p{margin:15px 0;font-size:18px; font-weight:600;color:var(--text);}
+    .endCard button{margin-top:30px; padding:12px 24px; font-size:16px;}
+    /* small helpers */
+    .hidden{display:none}
+    /* Volume popup */
+    #volumePopup {
+      display: none;
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: var(--panel);
+      padding: 20px;
+      border-radius: 12px;
+      box-shadow: 0 20px 40px var(--shadow);
+      z-index: 1000;
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+    #volumePopup label {
+      display: block;
+      margin-bottom: 10px;
+      font-weight: 600;
+    }
+    #volumePopup input[type="range"] {
+      width: 200px;
+    }
+    #volumePopup button {
+      margin-top: 10px;
+      padding: 8px 16px;
+      background: var(--accent);
+      color: white;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    /* Mobile Controls */
+    #mobileControls {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 50;
+      display: none;
+    }
+    .dpad {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+    }
+    .dpad-cross {
+      display: flex;
+      gap: 20px;
+    }
+    .dpad-btn {
+      width: 60px;
+      height: 60px;
+      border: none;
+      background: rgba(255,255,255,0.9);
+      border-radius: 50%;
+      font-size: 24px;
+      font-weight: bold;
+      color: var(--text);
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+      user-select: none;
+      touch-action: manipulation;
+    }
+    .dpad-btn:active {
+      transform: scale(0.95);
+      background: rgba(255,255,255,0.7);
+    }
+    @media (max-width:900px){
+      #gamePanel{width:100%;padding:8px}
+      aside{display:none}
+      main{flex-direction: column; align-items: center; gap: 10px; padding: 10px;}
+    }
+    @media (max-width: 767px) {
+      #mobileControls { display: block; }
+      header { padding: 10px 12px; flex-wrap: wrap; justify-content: center; gap: 10px; }
+      header .controls { gap: 4px; order: -1; width: 100%; justify-content: center; }
+      #gamePanel { padding: 4px; box-shadow: none; border-radius: 0; width: 100vw; height: calc(100vh - 120px); margin: 0; }
+      #gameContainer { width: 100%; height: 100%; border-radius: 0; }
+      canvas { image-rendering: pixelated; }
+      .hud { top: 8px; left: 8px; gap: 6px; padding: 6px 8px; font-size: 11px; backdrop-filter: blur(2px); }
+      footer { display: none; }
+      .questionCard { width: 90vw; max-width: 680px; padding: 12px; gap: 8px; }
+      .questionCard h2, .questionCard p { font-size: 16px; }
+      .doorRow { gap: 12px; flex-wrap: wrap; justify-content: center; }
+      .door { width: 40vw; min-width: 140px; height: 200px; }
+      .door .panel { inset: 12px; font-size: 18px; }
+      .doorLabel { font-size: 10px; }
+      .endCard { max-width: 90vw; padding: 40px 20px; }
+      .endCard h2 { font-size: 24px; margin-bottom: 20px; }
+      .endCard p { font-size: 16px; }
+      .endCard button { padding: 10px 20px; font-size: 14px; }
+      #previewTitle h2 { font-size: 24px; }
+      #previewTitle p { font-size: 14px; }
+      #previewTitle .zoom-control input[type="range"] { width: min(250px, 80vw); }
+      #previewSkip { right: 12px; bottom: 12px; padding: 8px 12px; font-size: 14px; }
+      .panel { padding: 8px; }
+    }
+    @media (max-width: 480px) {
+      .dpad-btn { width: 50px; height: 50px; font-size: 20px; }
+      .dpad-cross { gap: 10px; }
+      .hud span { font-size: 10px; }
+      .questionCard img, .endCard img { width: 60px; height: 60px; }
+      .doorRow { gap: 8px; }
+      .door { height: 160px; }
+      .door .panel { font-size: 16px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="muted-during-preview">
+    <h1>MathMaze</h1>
+    <div class="controls">
+      <button class="btn" id="restartBtn">Restart</button>
+      <button class="btn" id="startBtn">Start</button>
+      <button class="secondary" id="helpBtn">Help</button>
+      <button class="secondary" id="musicToggle">🔊</button>
+      <button class="secondary" id="volBtn">Vol</button>
+    </div>
+  </header>
+  <!-- Volume Popup -->
+  <div id="volumePopup">
+    <label for="volSlider">Music Volume</label>
+    <input type="range" id="volSlider" min="0" max="100" value="50">
+    <button id="closeVol">Close</button>
+  </div>
+  <!-- FULL PAGE PREVIEW (shows at start) -->
+  <div id="previewFull" aria-hidden="false">
+    <div id="previewCanvasWrap">
+      <!-- We'll draw the full maze into the same canvas but scale to fullscreen for preview mode -->
+      <canvas id="previewCanvas" style="width:100%;height:100%;display:block;"></canvas>
+    </div>
+    <div id="previewTitle">
+      <h2>MathMaze</h2>
+      <p>Navigate the maze, solve math puzzles at checkpoints to set the monster free, and reach the golden gate!</p>
+      <div class="zoom-control">
+        <label for="zoomSlider">Maze Zoom</label>
+        <input type="range" id="zoomSlider" min="0.5" max="2.5" step="0.05" value="1">
+      </div>
+    </div>
+    <div id="previewSkip">Skip</div>
+  </div>
+  <main style="pointer-events:auto;">
+    <div id="gamePanel" class="muted-during-preview">
+      <div id="gameContainer">
+        <canvas id="canvas"></canvas>
+        <div class="hud">
+          <span id="score">Score: 0</span>
+          <span id="steps">Steps: 0</span>
+          <span id="checkpoint">Checkpoint: 0/10</span>
+          <span id="monsterLives">Monster: 10</span>
+          <span id="timer">Time: 0:00</span>
+        </div>
+        <!-- Mobile Navigation Controls -->
+        <div id="mobileControls">
+          <div class="dpad">
+            <button id="upBtn" class="dpad-btn">↑</button>
+            <div class="dpad-cross">
+              <button id="leftBtn" class="dpad-btn">←</button>
+              <button id="rightBtn" class="dpad-btn">→</button>
+            </div>
+            <button id="downBtn" class="dpad-btn">↓</button>
+          </div>
+        </div>
+        <div id="overlay" aria-hidden="true">
+          <div class="questionCard">
+            <img src="MathKilling.gif" alt="Math Puzzle" style="width:80px; height:80px; margin-bottom:8px;">
+            <h2 id="questionTitle">Checkpoint</h2>
+            <div class="questionBoard"><p id="question">Question text</p></div>
+            <div class="doorRow" id="doorRow">
+              <div class="door left" id="doorLeft"><div class="panel" id="leftPanel">Left Option</div><div class="doorLabel">Left</div></div>
+              <div class="door right" id="doorRight"><div class="panel" id="rightPanel">Right Option</div><div class="doorLabel">Right</div></div>
+            </div>
+            <div class="small" style="opacity:0.85;color:var(--text)">Select the door that has the correct answer.</div>
+          </div>
+        </div>
+        <div id="endScreen">
+          <div class="endCard">
+            <img src="Congo.gif" alt="Congratulations" style="width:100px; height:100px; margin-bottom:20px;">
+            <h2>🎉 Congratulations!</h2>
+            <p>Score: <span id="finalScore">0</span></p>
+            <p>Time: <span id="finalTime">0</span>s</p>
+            <p>Steps: <span id="finalSteps">0</span></p>
+            <button class="btn" id="playAgainBtn">Play Again</button>
+          </div>
+        </div>
+        <div id="deathScreen" style="position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:var(--end-bg);z-index:150;">
+          <div class="endCard" style="border: 2px solid #ef4444;">
+            <img src="RIP.gif" alt="Monster" style="width:100px; height:100px; margin-bottom:20px;">
+            <h2 style="color:#ef4444; font-weight:800;">💀 You Died!</h2>
+            <p style="font-weight:600;color:var(--text);">The monster caught you!</p>
+            <button class="btn" id="restartDeathBtn" style="background:#ef4444;">Play Again</button>
+          </div>
+        </div>
+        <div id="thanksScreen" style="position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:var(--end-bg);z-index:150;">
+          <div class="endCard" style="border: 2px solid var(--end-border);">
+            <img src="MNST.gif" alt="Monster" style="width:100px; height:100px; margin-bottom:20px;">
+            <h2 style="color:var(--accent); font-weight:800;">Thank YOU for setting me free!!!</h2>
+            <p style="font-weight:600;color:var(--text);">I'm Grateful to you, I've been stuck here for 30 years, I was cursed and you set me free and sorry the curse forced me to harm you but i am free now.</p>
+            <button class="btn" id="continueBtn">Continue</button>
+          </div>
+        </div>
+        <div id="timeoutScreen" style="position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:var(--end-bg);z-index:150;">
+          <div class="endCard" style="border: 2px solid #ef4444;">
+            <img src="timeout.gif" alt="Monster" style="width:100px; height:100px; margin-bottom:20px;">
+            <h2 style="color:#ef4444; font-weight:800;">The curse restrained again!</h2>
+            <p style="font-weight:600;color:var(--text);">The man turned into monster and trapped in the maze again. Play again to set him free</p>
+            <button class="btn" id="restartTimeoutBtn" style="background:var(--accent);">Play Again</button>
+          </div>
+        </div>
+      </div>
+      <footer class="small" style="margin-top:10px">Use Arrow keys to move. Answer correctly to follow the true path to the golden gate.</footer>
+    </div>
+    <aside class="muted-during-preview">
+      <div class="panel">
+        <h3>Status</h3>
+        <div id="statusText">Find checkpoints in order along the true path.</div>
+        <div style="margin-top:8px" class="small">Reach all 10 checkpoints solve the maths and free the monster by killing it and then reach the golden tile to finish.</div>
+      </div>
+      <div class="panel">
+        <h3>Legend</h3>
+        <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">
+          <div style="display:flex;gap:8px;align-items:center"><div style="width:28px;height:22px;border-radius:4px;background:#D2B48C"></div><div class="small">Walkable tile</div></div>
+          <div style="display:flex;gap:8px;align-items:center"><div style="width:28px;height:22px;border-radius:4px;background:#7f8c8d"></div><div class="small">Hedge</div></div>
+          <div style="display:flex;gap:8px;align-items:center"><div style="width:28px;height:22px;border-radius:4px;background:#FFD700;border:2px solid #b8860b"></div><div class="small">Golden End</div></div>
+          <div style="display:flex;gap:8px;align-items:center"><div style="width:28px;height:22px;border-radius:4px;background:#8b0000;border:2px solid #ff0000"></div><div class="small">Monster</div></div>
+        </div>
+      </div>
+    </aside>
+  </main>
+  <script>
+    // ------------- Audio Setup --------------
+    const bgMusic = new Audio();
+    bgMusic.src = 'https://opengameart.org/sites/default/files/Iwan%20Gabovitch%20-%20Dark%20Ambience%20Loop.mp3';
+    bgMusic.loop = true;
+    bgMusic.volume = 0.3;
+    const stepSound = new Audio();
+    stepSound.src = 'https://www.soundjay.com/footsteps/sounds/footsteps-1.wav';
+    stepSound.loop = false;
+    const questionSound = new Audio();
+    questionSound.src = 'https://www.soundjay.com/buttons/sounds/button-3.wav';
+    const correctSound = new Audio();
+    correctSound.src = 'https://www.soundjay.com/buttons/sounds/button-4.wav';
+    const wrongSound = new Audio();
+    wrongSound.src = 'https://www.soundjay.com/buttons/sounds/button-09.wav';
+    const winSound = new Audio();
+    winSound.src = 'https://www.soundjay.com/misc/sounds/fanfare-01.wav';
+    let musicOn = true;
+    let volume = 50;
+    let isBacktracking = false;
+    // Audio volume sync
+    function setAudioVolume(vol) {
+      const v = vol / 100;
+      bgMusic.volume = v * 0.3; // Music quieter
+      [stepSound, questionSound, correctSound, wrongSound, winSound].forEach(sound => sound.volume = v);
+    }
+    // ------------- DOM refs --------------
+    const previewFull = document.getElementById('previewFull');
+    const previewCanvas = document.getElementById('previewCanvas');
+    const previewSkip = document.getElementById('previewSkip');
+    const zoomSlider = document.getElementById('zoomSlider');
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    canvas.width = 720; canvas.height = 600;
+    const pctx = previewCanvas.getContext('2d');
+    // Mobile controls refs
+    const leftBtn = document.getElementById('leftBtn');
+    const upBtn = document.getElementById('upBtn');
+    const downBtn = document.getElementById('downBtn');
+    const rightBtn = document.getElementById('rightBtn');
+    // Images
+    const playerIcon = new Image();
+    playerIcon.src = 'user.png';
+    const monsterIcon = new Image();
+    monsterIcon.src = 'Monster.png';
+    const bgImg = new Image();
+    bgImg.src = 'https://images.pexels.com/photos/2074766/pexels-photo-2074766.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=1';
+    // match preview canvas to window size
+    function resizePreviewCanvas(){ previewCanvas.width = window.innerWidth * devicePixelRatio; previewCanvas.height = window.innerHeight * devicePixelRatio; previewCanvas.style.width = window.innerWidth+'px'; previewCanvas.style.height = window.innerHeight+'px'; pctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0); }
+    resizePreviewCanvas();
+    const overlay = document.getElementById('overlay');
+    const endScreen = document.getElementById('endScreen');
+    const deathScreen = document.getElementById('deathScreen');
+    const thanksScreen = document.getElementById('thanksScreen');
+    const timeoutScreen = document.getElementById('timeoutScreen');
+    const qTitle = document.getElementById('questionTitle');
+    const questionEl = document.getElementById('question');
+    const doorRow = document.getElementById('doorRow');
+    const doorLeft = document.getElementById('doorLeft');
+    const doorRight = document.getElementById('doorRight');
+    const leftPanel = document.getElementById('leftPanel');
+    const rightPanel = document.getElementById('rightPanel');
+    const scoreEl = document.getElementById('score');
+    const stepsEl = document.getElementById('steps');
+    const checkpointEl = document.getElementById('checkpoint');
+    const monsterLivesEl = document.getElementById('monsterLives');
+    const timerEl = document.getElementById('timer');
+    const statusText = document.getElementById('statusText');
+    const themeBtn = document.getElementById('themeBtn');
+    const musicToggle = document.getElementById('musicToggle');
+    const volBtn = document.getElementById('volBtn');
+    const volumePopup = document.getElementById('volumePopup');
+    const volSlider = document.getElementById('volSlider');
+    const closeVol = document.getElementById('closeVol');
+    document.getElementById('helpBtn').addEventListener('click', ()=> alert('Use Arrow keys to move. Approach checkpoints from the correct direction and choose the correct door to proceed. Wrong doors send you back.'));
+    document.getElementById('playAgainBtn').addEventListener('click', restartGame);
+    document.getElementById('restartDeathBtn').addEventListener('click', restartGame);
+    document.getElementById('continueBtn').addEventListener('click', () => {
+      thanksScreen.style.display = 'none';
+      acceptingInput = true;
+      monsterDefeated = true;
+    });
+    document.getElementById('restartTimeoutBtn').addEventListener('click', restartGame);
+    // Music toggle
+    musicToggle.addEventListener('click', () => {
+      musicOn = !musicOn;
+      musicToggle.textContent = musicOn ? '🔊' : '🔇';
+      if (musicOn) {
+        bgMusic.play().catch(e => console.log('Autoplay prevented'));
+      } else {
+        bgMusic.pause();
+      }
+      localStorage.setItem('musicOn', musicOn);
+    });
+    if (localStorage.getItem('musicOn') === 'false') { musicOn = false; musicToggle.textContent = '🔇'; }
+    // Volume popup
+    volBtn.addEventListener('click', () => volumePopup.style.display = 'block');
+    closeVol.addEventListener('click', () => volumePopup.style.display = 'none');
+    volSlider.addEventListener('input', (e) => {
+      volume = parseInt(e.target.value);
+      setAudioVolume(volume);
+      localStorage.setItem('volume', volume);
+    });
+    const savedVol = localStorage.getItem('volume') || 50;
+    volSlider.value = savedVol;
+    setAudioVolume(savedVol);
+    // Mobile controls simulation
+    function simulateKey(key) {
+      const event = new KeyboardEvent('keydown', { key: key, bubbles: true });
+      document.dispatchEvent(event);
+    }
+    if (leftBtn) leftBtn.addEventListener('click', () => simulateKey('ArrowLeft'));
+    if (upBtn) upBtn.addEventListener('click', () => simulateKey('ArrowUp'));
+    if (downBtn) downBtn.addEventListener('click', () => simulateKey('ArrowDown'));
+    if (rightBtn) rightBtn.addEventListener('click', () => simulateKey('ArrowRight'));
+    // ------------- Maze and state -------------
+    const GW = 25, GH = 18, CS = 36; // bigger cell size for better visuals in 3rd-person
+    // Maze: 0 = wall, 1 = walkable
+    const maze = [
+      [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+      [0,1,1,1,1,1,0,0,0,1,1,1,1,0,0,0,0,1,1,1,1,1,0,1,0],
+      [0,1,0,0,0,1,0,1,1,1,0,0,1,1,1,0,0,0,0,1,0,1,0,1,0],
+      [0,1,0,1,0,1,0,0,0,1,0,1,0,0,1,0,1,1,1,1,0,1,0,1,0],
+      [0,1,1,1,0,1,1,1,0,1,0,1,0,1,1,0,1,0,0,1,0,1,0,1,0],
+      [0,0,0,0,0,0,0,1,0,1,1,1,0,1,0,0,1,0,1,1,0,1,0,1,0],
+      [0,1,1,1,1,1,0,1,0,0,0,1,0,1,0,1,1,0,1,0,1,1,1,1,0],
+      [0,1,0,0,0,1,0,1,1,1,0,1,0,1,0,0,0,0,1,0,1,0,0,1,0],
+      [0,1,0,1,1,1,0,0,0,1,0,1,1,1,0,1,1,1,1,0,1,0,1,1,0],
+      [0,1,0,1,0,0,0,1,0,1,0,0,0,1,0,1,0,0,0,0,1,0,1,0,0],
+      [0,1,1,1,0,1,1,1,0,1,1,1,0,1,0,1,0,1,1,1,1,0,1,0,0],
+      [0,0,0,1,0,1,0,0,0,0,0,1,0,1,0,1,0,1,0,0,0,0,1,0,0],
+      [0,1,1,1,0,1,0,1,1,1,0,1,1,1,0,1,1,1,0,1,1,1,1,1,0],
+      [0,1,0,0,0,1,0,1,0,0,0,0,0,1,0,0,0,1,0,1,0,0,1,0,0],
+      [0,1,0,1,1,1,0,1,0,1,1,1,0,1,1,1,0,1,0,1,0,1,1,1,0],
+      [0,1,0,1,0,0,0,1,0,1,0,0,0,1,0,1,0,1,0,1,0,1,0,0,0],
+      [0,1,1,1,0,1,1,1,1,1,0,1,1,1,0,1,1,1,1,1,0,1,1,1,1],
+      [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
+    ];
+    // Ten checkpoints placed across the maze (for preview only, spaced roughly every 7 tiles)
+    const checkpoints = [
+      {x:4, y:1},
+      {x:9, y:2},
+      {x:12, y:3},
+      {x:15, y:5},
+      {x:18, y:7},
+      {x:20, y:9},
+      {x:22, y:10},
+      {x:19, y:12},
+      {x:21, y:14},
+      {x:23, y:16}
+    ];
+    const NUM_CHECKPOINTS = 10;
+    const END = {x:24, y:16};
+    const START = {x:1, y:1};
+    let score = 0, steps = 0, currentCheckpoint = 0;
+    let gameStartTime = Date.now();
+    let lastTimeUpdate = Date.now();
+    let posX = START.x, posY = START.y, targetX = START.x, targetY = START.y;
+    let gridX = START.x, gridY = START.y;
+    let history = [{x: START.x, y: START.y}];
+    let oldGridX = START.x, oldGridY = START.y;
+    let animating = false, questionActive = false;
+    let acceptingInput = false; // only after cinematic
+    let inThirdPerson = false;
+    let monsterDefeated = false;
+    let monsterLives = 10;
+    let monster = {x: 0, y: 0};
+    let monsterMoveInterval;
+    const timeLimit = 300000; // 5 minutes in ms
+    const DIRS = [
+      {dx:0, dy:-1, key:'ArrowUp'},
+      {dx:0, dy:1, key:'ArrowDown'},
+      {dx:-1, dy:0, key:'ArrowLeft'},
+      {dx:1, dy:0, key:'ArrowRight'}
+    ];
+    function isValid(nx, ny){
+      if (nx === END.x && ny === END.y && currentCheckpoint < NUM_CHECKPOINTS) return false;
+      return nx>=0 && nx < GW && ny>=0 && ny < GH && maze[ny][nx] === 1;
+    }
+    function monsterValid(nx, ny){
+      return nx>=0 && nx < GW && ny>=0 && ny < GH && maze[ny][nx] === 1;
+    }
+    function isAtCheckpoint(){
+      for(let i=0; i<checkpoints.length; i++){
+        if(checkpoints[i].x === gridX && checkpoints[i].y === gridY) return true;
+      }
+      return false;
+    }
+    function setMonsterInitialPos(){
+      let candidates = [];
+      for(let y=0; y<GH; y++){
+        for(let x=0; x<GW; x++){
+          if(monsterValid(x, y)){
+            let dist = Math.abs(x - START.x) + Math.abs(y - START.y);
+            if(dist >= 10) candidates.push({x, y});
+          }
+        }
+      }
+      if(candidates.length > 0){
+        let randIdx = Math.floor(Math.random() * candidates.length);
+        monster.x = candidates[randIdx].x;
+        monster.y = candidates[randIdx].y;
+      }
+    }
+    function moveMonsterAway(){
+      let candidates = [];
+      for(let y=0; y<GH; y++){
+        for(let x=0; x<GW; x++){
+          if(monsterValid(x, y)){
+            let dist = Math.abs(x - gridX) + Math.abs(y - gridY);
+            if(dist >= 15) candidates.push({x, y});
+          }
+        }
+      }
+      if(candidates.length > 0){
+        let randIdx = Math.floor(Math.random() * candidates.length);
+        monster.x = candidates[randIdx].x;
+        monster.y = candidates[randIdx].y;
+      }
+    }
+    function moveMonsterTowards(){
+      const dx = gridX - monster.x;
+      const dy = gridY - monster.y;
+      let nx = monster.x;
+      let ny = monster.y;
+      let primaryX = Math.abs(dx) > Math.abs(dy);
+      if(primaryX){
+        nx = monster.x + Math.sign(dx);
+        if(monsterValid(nx, monster.y)){
+          monster.x = nx;
+          return;
+        }
+        // fallback to y
+        ny = monster.y + Math.sign(dy);
+        if(monsterValid(monster.x, ny)){
+          monster.y = ny;
+          return;
+        }
+      } else {
+        ny = monster.y + Math.sign(dy);
+        if(monsterValid(monster.x, ny)){
+          monster.y = ny;
+          return;
+        }
+        // fallback to x
+        nx = monster.x + Math.sign(dx);
+        if(monsterValid(nx, monster.y)){
+          monster.x = nx;
+          return;
+        }
+      }
+      // if blocked, stay
+    }
+    function moveMonster(){
+      if(monsterDefeated || !acceptingInput) return;
+      const r = Math.random();
+      let nx = monster.x, ny = monster.y;
+      if(r < 0.7){
+        // prefer towards
+        const dx = gridX - monster.x, dy = gridY - monster.y;
+        let moved = false;
+        let primaryX = Math.abs(dx) > Math.abs(dy);
+        if(primaryX){
+          nx = monster.x + Math.sign(dx);
+          if(monsterValid(nx, monster.y)){ moved=true; }
+          else {
+            ny = monster.y + Math.sign(dy);
+            if(monsterValid(monster.x, ny)) moved=true;
+          }
+        } else {
+          ny = monster.y + Math.sign(dy);
+          if(monsterValid(monster.x, ny)){ moved=true; }
+          else {
+            nx = monster.x + Math.sign(dx);
+            if(monsterValid(nx, monster.y)) moved=true;
+          }
+        }
+        if(!moved){
+          randomMonsterMove();
+        }
+      } else {
+        randomMonsterMove();
+      }
+      monster.x = nx;
+      monster.y = ny;
+      // check collision after move
+      if(nx === gridX && ny === gridY && !isAtCheckpoint()){
+        showDeath();
+      }
+    }
+    function randomMonsterMove(){
+      const dirs = [{dx:0,dy:-1},{dx:0,dy:1},{dx:-1,dy:0},{dx:1,dy:0}];
+      const validDirs = dirs.filter(d => monsterValid(monster.x + d.dx, monster.y + d.dy));
+      if(validDirs.length >0){
+        const randD = validDirs[Math.floor(Math.random()*validDirs.length)];
+        monster.x += randD.dx;
+        monster.y += randD.dy;
+      }
+    }
+    function showDeath(){
+      clearInterval(monsterMoveInterval);
+      deathScreen.style.display = 'flex';
+      acceptingInput = false;
+      if (musicOn) bgMusic.pause();
+    }
+    function showTimeout(){
+      clearInterval(monsterMoveInterval);
+      timeoutScreen.style.display = 'flex';
+      acceptingInput = false;
+      if (musicOn) bgMusic.pause();
+    }
+    // ---------- Camera & rendering ----------
+    // camera world coordinates and zoom
+    let cameraX = (GW*CS)/2;
+    let cameraY = (GH*CS)/2;
+    let cameraZoom = 1.0;
+    const thirdPersonZoom = 2.0;
+    const overviewTime = 25000; // 25s
+    let overviewTimeout = null;
+    let previewAnimating = true;
+    let previewZoom = 1.0;
+    let previewTargetZoom = 1.0;
+    let panX = 0, panY = 0;
+    let isDragging = false;
+    let lastMouseX = 0, lastMouseY = 0;
+    // canvas size handling
+    function fitCanvas(){
+      // keep internal resolution fixed for consistent visuals; CSS scales
+      canvas.width = 720; canvas.height = 600;
+      ctx.setTransform(1,0,0,1,0,0);
+    }
+    fitCanvas();
+    // preview canvas sizing (full page)
+    function handleResize(){
+      resizePreviewCanvas();
+      fitCanvas();
+    }
+    window.addEventListener('resize', handleResize);
+    const offsetX = (GW*CS)/-2;
+    const offsetY = (GH*CS)/-2;
+    // ---------- drawing pseud0-3D ----------
+    function drawGlowingEndPreview(c, cx, cy, color, scale) {
+      const time = Date.now() * 0.005;
+      const pulse = 1 + Math.sin(time) * 0.3;
+      const bob = Math.sin(time * 2) * (8 * scale);
+      cy -= bob;
+      c.save();
+      c.shadowColor = color;
+      c.shadowBlur = (20 + Math.sin(time * 2) * 6) * scale;
+      c.fillStyle = color;
+      const s = (12 * pulse) * scale;
+      c.beginPath();
+      c.ellipse(cx, cy, s/2, s/3, 0, 0, Math.PI*2);
+      c.fill();
+      c.strokeStyle = color;
+      c.lineWidth = 2 * scale;
+      c.beginPath();
+      c.moveTo(cx, cy);
+      c.lineTo(cx + Math.cos(time) * (s * 0.8), cy + Math.sin(time) * (s * 0.8));
+      c.stroke();
+      // Glowing "End" text
+      c.shadowBlur = (24 + Math.sin(time * 2) * 8) * scale;
+      c.shadowColor = color;
+      c.fillStyle = color;
+      c.font = `${14 * scale}px bold Arial`;
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      c.fillText('End', cx, cy - s/2 - 5 * scale);
+      c.restore();
+    }
+    function drawSceneTo(ctxRef, forPreview=false, previewScale=1){
+      const ctxLocal = ctxRef;
+      // clear
+      ctxLocal.clearRect(0,0, ctxRef.canvas.width, ctxRef.canvas.height);
+      // background fill with 3D sky gradient and bg image
+      if (bgImg.complete) {
+        ctxLocal.globalAlpha = 0.3;
+        ctxLocal.drawImage(bgImg, 0, 0, ctxRef.canvas.width, ctxRef.canvas.height);
+        ctxLocal.globalAlpha = 1;
+      }
+      if (forPreview){
+        const grad = ctxLocal.createLinearGradient(0, 0, 0, ctxRef.canvas.height);
+        grad.addColorStop(0, '#87CEEB');
+        grad.addColorStop(0.7, '#E0F2E9');
+        grad.addColorStop(1, '#A5D6A7');
+        ctxLocal.fillStyle = grad;
+        ctxLocal.fillRect(0, 0, ctxRef.canvas.width, ctxRef.canvas.height);
+      } else {
+        const grad = ctxLocal.createLinearGradient(0, offsetY - 400, 0, offsetY + GH*CS + 400);
+        grad.addColorStop(0, '#87CEEB');
+        grad.addColorStop(0.7, '#E0F2E9');
+        grad.addColorStop(1, '#A5D6A7');
+        ctxLocal.fillStyle = grad;
+        ctxLocal.fillRect(offsetX - 400, offsetY - 400, GW*CS + 800, GH*CS + 800);
+      }
+      // compute preview transforms
+      let tx = 0, ty = 0, scale = 1;
+      if (forPreview){
+        const fitScale = Math.min(ctxRef.canvas.width / (GW*CS + 200), ctxRef.canvas.height / (GH*CS + 200));
+        scale = fitScale * previewZoom;
+        const center_world_x = offsetX + (GW / 2) * CS;
+        const center_world_y = offsetY + (GH / 2) * CS;
+        tx = ctxRef.canvas.width / 2 - center_world_x * scale + panX;
+        ty = ctxRef.canvas.height / 2 - center_world_y * scale + panY;
+      }
+      // draw tiles: use simple extruded tiles to feel 3D
+      for (let y=0;y<GH;y++){
+        for (let x=0;x<GW;x++){
+          const drawX = offsetX + x * CS;
+          const drawY = offsetY + y * CS;
+          if (forPreview){
+            const tileScale = CS * scale;
+            const heightScale = scale * 0.5; // reduced height for preview
+            if (maze[y][x] === 0) {
+              drawExtrudedTile(ctxLocal, tx + drawX * scale, ty + drawY * scale, tileScale, 30 * heightScale, '#6b8e3a', '#4b6b2a');
+            } else {
+              drawExtrudedTile(ctxLocal, tx + drawX * scale, ty + drawY * scale, tileScale, 8 * heightScale, '#D2B48C', '#b89b70');
+            }
+          } else {
+            if (maze[y][x] === 0) drawExtrudedTile(ctxLocal, drawX, drawY, CS, 30, '#6b8e3a', '#4b6b2a');
+            else drawExtrudedTile(ctxLocal, drawX, drawY, CS, 8, '#D2B48C', '#b89b70');
+          }
+        }
+      }
+      // draw markers (checkpoints) and end
+      if (forPreview){
+        // preview markers scaled
+        for (let i=0;i<checkpoints.length;i++){
+          const cp = checkpoints[i];
+          const drawCx = offsetX + cp.x * CS + CS/2;
+          const drawCy = offsetY + cp.y * CS + CS/2;
+          drawMarkerPreview(ctxLocal, tx + drawCx * scale, ty + drawCy * scale, (i < currentCheckpoint) ? '#ff69b4' : (i === currentCheckpoint) ? '#00FF00' : '#6b6b6b', scale);
+        }
+        // end
+        const drawEx = offsetX + END.x * CS + CS/2;
+        const drawEy = offsetY + END.y * CS + CS/2;
+        drawGlowingEndPreview(ctxLocal, tx + drawEx * scale, ty + drawEy * scale, '#FFD700', scale);
+        // preview player icon
+        const drawPx = offsetX + posX * CS + CS/2;
+        const drawPy = offsetY + posY * CS + CS/2;
+        if (playerIcon.complete) {
+          ctxLocal.drawImage(playerIcon, tx + drawPx * scale - 16 * scale, ty + drawPy * scale - 16 * scale, 32 * scale, 32 * scale);
+        } else {
+          drawPlayerPreview(ctxLocal, tx + drawPx * scale, ty + drawPy * scale, scale);
+        }
+        // preview monster
+        const drawMx = offsetX + monster.x * CS + CS/2;
+        const drawMy = offsetY + monster.y * CS + CS/2;
+        if (monsterIcon.complete) {
+          ctxLocal.drawImage(monsterIcon, tx + drawMx * scale - 16 * scale, ty + drawMy * scale - 16 * scale, 32 * scale, 32 * scale);
+        } else {
+          ctxLocal.fillStyle = '#8b0000';
+          ctxLocal.beginPath();
+          ctxLocal.arc(tx + drawMx * scale, ty + drawMy * scale, 16 * scale, 0, Math.PI * 2);
+          ctxLocal.fill();
+        }
+      } else {
+        for (let i=0;i<currentCheckpoint;i++){ const cp = checkpoints[i]; drawMarker(ctxLocal, cp.x, cp.y, '#ff69b4', offsetX, offsetY); }
+        if (currentCheckpoint < NUM_CHECKPOINTS){ drawMarker(ctxLocal, checkpoints[currentCheckpoint].x, checkpoints[currentCheckpoint].y, '#00FF00', offsetX, offsetY, true); }
+        drawEndMarker(ctxLocal, END.x, END.y, '#FFD700', offsetX, offsetY);
+        // player icon in 3D
+        const px = offsetX + posX * CS + CS/2;
+        const py = offsetY + posY * CS + CS/2;
+        if (playerIcon.complete) {
+          ctxLocal.drawImage(playerIcon, px - 16, py - 32, 32, 32);
+        } else {
+          drawPlayer3D(ctxLocal, posX, posY, offsetX, offsetY);
+        }
+        // monster
+        const mx = offsetX + monster.x * CS + CS/2;
+        const my = offsetY + monster.y * CS + CS/2;
+        if (monsterIcon.complete) {
+          ctxLocal.drawImage(monsterIcon, mx - 16, my - 32, 32, 32);
+        } else {
+          ctxLocal.fillStyle = '#8b0000';
+          ctxLocal.beginPath();
+          ctxLocal.arc(mx, my, 16, 0, Math.PI * 2);
+          ctxLocal.fill();
+        }
+      }
+    }
+    // small helpers for preview drawing
+    function drawTilePreview(c, x, y, size, flag){
+      c.fillStyle = (flag===0)?'#4b6b2a':'#D2B48C';
+      c.fillRect(x, y, size-1, size-1);
+      if (flag===0){
+        c.fillStyle = 'rgba(0,0,0,0.06)';
+        c.fillRect(x, y+size-6, size-1, 6);
+      } else {
+        c.fillStyle = 'rgba(0,0,0,0.03)';
+        c.fillRect(x, y+size-4, size-1, 4);
+      }
+    }
+    function drawMarkerPreview(c, cx, cy, color, scale=1){
+      const r = 8 * scale;
+      c.save();
+      c.fillStyle = color;
+      c.beginPath(); c.arc(cx, cy, r, 0, Math.PI*2); c.fill();
+      c.restore();
+    }
+    function drawPlayerPreview(c, cx, cy, scale=1){
+      const r = 9 * scale;
+      c.save();
+      c.fillStyle = '#ff4d4d';
+      c.beginPath(); c.arc(cx, cy, r, 0, Math.PI*2); c.fill();
+      c.restore();
+    }
+    // main drawing helpers (game canvas)
+    function drawExtrudedTile(c, x, y, size, height, topColor, sideColor){
+      c.fillStyle = topColor;
+      roundRect(c, x+2, y+2, size-4, size-4, 6, true, false);
+      c.fillStyle = sideColor;
+      c.fillRect(x+2, y+2+size-4, size-4, height);
+      c.fillStyle = 'rgba(0,0,0,0.06)';
+      c.fillRect(x+2, y+2+size-4, size-4, 3);
+    }
+    function drawMarker(c, gx, gy, color, offsetX, offsetY, glow=false){
+      const x = offsetX + gx*CS; const y = offsetY + gy*CS;
+      c.save();
+      if (glow){ c.shadowColor = color; c.shadowBlur = 18; }
+      c.fillStyle = color;
+      const s = CS/2; c.beginPath(); c.ellipse(x+CS/2, y+CS/2, s/2, s/3, 0, 0, Math.PI*2); c.fill();
+      c.restore();
+    }
+    function drawEndMarker(c, gx, gy, color, offsetX, offsetY){
+      const x = offsetX + gx*CS; const y = offsetY + gy*CS;
+      const time = Date.now() * 0.005;
+      const pulse = 1 + Math.sin(time) * 0.3;
+      c.save();
+      c.shadowColor = color; c.shadowBlur = 24 + Math.sin(time * 2) * 8;
+      c.fillStyle = color;
+      const s = CS/2 * pulse;
+      c.beginPath();
+      c.ellipse(x+CS/2, y+CS/2, s/2, s/3, 0, 0, Math.PI*2);
+      c.fill();
+      // moving pointer (simple rotating line)
+      c.strokeStyle = color;
+      c.lineWidth = 4;
+      c.beginPath();
+      c.moveTo(x+CS/2, y+CS/2);
+      c.lineTo(x+CS/2 + Math.cos(time) * s, y+CS/2 + Math.sin(time) * s);
+      c.stroke();
+      c.restore();
+    }
+    function drawPlayer3D(c, px, py, offsetX, offsetY){
+      const x = offsetX + px*CS; const y = offsetY + py*CS;
+      const wobble = Math.sin(Date.now()*0.01)*2;
+      // shadow
+      c.fillStyle = 'rgba(0,0,0,0.22)';
+      c.beginPath(); c.ellipse(x+CS/2, y+CS/2+18, 18, 8, 0,0,Math.PI*2); c.fill();
+      // body (backpack)
+      c.fillStyle = '#2d6cdf';
+      roundRect(c, x+CS/2-14, y+CS/2-36 + wobble, 28, 20, 6, true, false);
+      // head
+      c.fillStyle = '#ffd9bf';
+      roundRect(c, x+CS/2-8, y+CS/2-50 + wobble, 16, 16, 6, true, false);
+      // legs
+      c.fillStyle = '#1f2937';
+      roundRect(c, x+CS/2-12, y+CS/2-10 + wobble, 24, 12, 4, true, false);
+      // torch glow for cinematic
+      if (inThirdPerson){
+        c.save();
+        c.shadowBlur = 26; c.shadowColor = 'rgba(255,200,120,0.2)';
+        c.fillStyle = 'rgba(255,230,150,0.9)';
+        c.beginPath(); c.ellipse(x+CS/2+14, y+CS/2-30 + wobble, 6, 9, 0, 0, Math.PI*2); c.fill();
+        c.restore();
+      }
+    }
+    function roundRect(c, x, y, w, h, r, fill, stroke){
+      if(typeof r==='undefined') r=5; if(typeof r==='number') r={tl:r,tr:r,br:r,bl:r};
+      c.beginPath(); c.moveTo(x+r.tl,y); c.lineTo(x+w-r.tr,y); c.quadraticCurveTo(x+w,y,x+w,y+r.tr);
+      c.lineTo(x+w,y+h-r.br); c.quadraticCurveTo(x+w,y+h,x+w-r.br,y+h);
+      c.lineTo(x+r.bl,y+h); c.quadraticCurveTo(x,y+h,x,y+h-r.bl);
+      c.lineTo(x,y+r.tl); c.quadraticCurveTo(x,y,x+r.tl,y);
+      c.closePath(); if(fill) c.fill(); if(stroke) c.stroke();
+    }
+    // ---------- Questions: Mixed difficulty generator ----------
+    function generateMixedQuestion(){
+      // difficulty: 50% easy, 35% medium, 15% hard
+      const r = Math.random();
+      if (r < 0.5) return generateEasy();
+      else if (r < 0.85) return generateMedium();
+      else return generateHard();
+    }
+    function generateEasy(){
+      const a = randInt(1,12), b = randInt(1,9);
+      const ops = ['+','-'];
+      const op = ops[randInt(0, ops.length-1)];
+      const correct = (op === '+') ? a + b : a - b;
+      const wrong = correct + ((Math.random()>0.5)? (randInt(1,4)) : -(randInt(1,4)));
+      return {label:`${a} ${op} ${b} = ?`, correct, options:[correct, sanitizeWrong(wrong)]};
+    }
+    function generateMedium(){
+      const a = randInt(2,15), b = randInt(2,12);
+      const ops = ['+','-','*'];
+      const op = ops[randInt(0, ops.length-1)];
+      const correct = (op === '*') ? a * b : (op === '+') ? a + b : a - b;
+      const wrong = correct + ((Math.random()>0.5)? randInt(2,8) : -randInt(2,8));
+      return {label:`${a} ${op} ${b} = ?`, correct, options:[correct, sanitizeWrong(wrong)]};
+    }
+    function generateHard(){
+      // integer division, moderate multiplications or two-ops
+      const type = Math.random();
+      if (type < 0.5){
+        // division
+        const b = randInt(2,9);
+        const val = randInt(2,12);
+        const a = val * b;
+        const correct = a / b;
+        const wrong = correct + ((Math.random()>0.5)? randInt(2,7): -randInt(2,7));
+        return {label:`${a} ÷ ${b} = ?`, correct, options:[correct, sanitizeWrong(wrong)]};
+      } else {
+        // combined small expression (a*b + c)
+        const a = randInt(2,9), b = randInt(2,9), c = randInt(1,12);
+        const correct = a*b + c;
+        const wrong = correct + ((Math.random()>0.5)? randInt(3,15): -randInt(3,15));
+        return {label:`${a} × ${b} + ${c} = ?`, correct, options:[correct, sanitizeWrong(wrong)]};
+      }
+    }
+    function randInt(a,b){ return Math.floor(Math.random()*(b-a+1))+a; }
+    function sanitizeWrong(w){ return (w === undefined || w === null) ? 0 : (w === NaN ? 0 : w); }
+    // ---------- Gameplay and checkpoint logic ----------
+    // state for question UI
+    let currentQuestion = null;
+    let doorAssignment = 'left'; // which door contains correct answer
+    function showQuestionAtCheckpoint(){
+      questionSound.pause();
+      questionSound.currentTime = 0;
+      questionSound.play().catch(e => {});
+      currentQuestion = generateMixedQuestion();
+      qTitle.textContent = `Checkpoint ${currentCheckpoint + 1}/${NUM_CHECKPOINTS}`;
+      questionEl.textContent = currentQuestion.label;
+      // randomly assign correct to left or right
+      doorAssignment = (Math.random() > 0.5) ? 'left' : 'right';
+      const [optA, optB] = currentQuestion.options; // [correct, wrong]
+      if (doorAssignment === 'left'){
+        leftPanel.textContent = String(optA); rightPanel.textContent = String(optB);
+      } else {
+        leftPanel.textContent = String(optB); rightPanel.textContent = String(optA);
+      }
+      // reset door classes
+      doorLeft.classList.remove('open','correctGlow','wrongGlow');
+      doorRight.classList.remove('open','correctGlow','wrongGlow');
+      overlay.style.display = 'flex';
+      overlay.style.opacity = '0';
+      setTimeout(() => { overlay.style.opacity = '1'; }, 10);
+      overlay.setAttribute('aria-hidden','false');
+      questionActive = true;
+      // attach handlers
+      doorLeft.onclick = () => handleDoorChoice('left');
+      doorRight.onclick = () => handleDoorChoice('right');
+    }
+    function handleDoorChoice(side){
+      // prevent multi-click
+      doorLeft.onclick = doorRight.onclick = null;
+      const chosenText = (side === 'left') ? leftPanel.textContent : rightPanel.textContent;
+      const chosenValue = Number(chosenText);
+      const correctValue = currentQuestion.correct;
+      const isCorrect = (chosenValue === correctValue);
+      const chosenDoorEl = (side === 'left') ? doorLeft : doorRight;
+      const otherDoorEl = (side === 'left') ? doorRight : doorLeft;
+      if (isCorrect){
+        correctSound.pause();
+        correctSound.currentTime = 0;
+        correctSound.play().catch(e => {});
+        chosenDoorEl.classList.add('open','correctGlow');
+        // little delay for animation
+        setTimeout(()=>{
+          overlay.style.opacity = '0';
+          setTimeout(() => {
+            overlay.style.display = 'none';
+            overlay.style.opacity = '0';
+          }, 300);
+          overlay.setAttribute('aria-hidden','true');
+          questionActive = false;
+          score += 100;
+          currentCheckpoint = Math.min(NUM_CHECKPOINTS, currentCheckpoint + 1);
+          checkpointEl.textContent = `Checkpoint: ${currentCheckpoint}/${NUM_CHECKPOINTS}`;
+          scoreEl.textContent = `Score: ${score}`;
+          monsterLives--;
+          monsterLivesEl.textContent = `Monster: ${monsterLives}`;
+          moveMonsterAway();
+          if (monsterLives <= 0) {
+            setTimeout(() => {
+              thanksScreen.style.display = 'flex';
+              acceptingInput = false;
+            }, 500);
+          }
+        }, 800);
+      } else {
+        // wrong door
+        wrongSound.pause();
+        wrongSound.currentTime = 0;
+        wrongSound.play().catch(e => {});
+        chosenDoorEl.classList.add('open','wrongGlow');
+        otherDoorEl.classList.add('correctGlow'); // visually show which was correct
+        setTimeout(()=>{
+          overlay.style.opacity = '0';
+          setTimeout(() => {
+            overlay.style.display = 'none';
+            overlay.style.opacity = '0';
+          }, 300);
+          overlay.setAttribute('aria-hidden','true');
+          questionActive = false;
+          score = Math.max(0, score - 10);
+          scoreEl.textContent = `Score: ${score}`;
+          // Snap backtrack to previous checkpoint immediately
+          const prevCp = currentCheckpoint > 0 ? checkpoints[currentCheckpoint - 1] : START;
+          const pops = 7;
+          if (history.length > pops) {
+            history.splice(history.length - pops, pops);
+          }
+          posX = prevCp.x;
+          posY = prevCp.y;
+          targetX = posX;
+          targetY = posY;
+          gridX = Math.round(posX);
+          gridY = Math.round(posY);
+          oldGridX = gridX;
+          oldGridY = gridY;
+          history.push({x: gridX, y: gridY});
+          steps = history.length - 1;
+          stepsEl.textContent = `Steps: ${steps}`;
+          checkpointEl.textContent = `Checkpoint: ${currentCheckpoint}/${NUM_CHECKPOINTS}`;
+          acceptingInput = true;
+          isBacktracking = false;
+          // monster might get close
+          setTimeout(()=>{
+            if(Math.random() < 0.5){
+              let candidates = [];
+              for(let y=0;y<GH;y++){
+                for(let x=0;x<GW;x++){
+                  if(monsterValid(x,y)){
+                    let dist = Math.abs(x - gridX) + Math.abs(y - gridY);
+                    if(dist >=3 && dist <=8) candidates.push({x,y});
+                  }
+                }
+              }
+              if(candidates.length>0){
+                let rand = candidates[Math.floor(Math.random()*candidates.length)];
+                monster.x = rand.x;
+                monster.y = rand.y;
+              }
+            }
+          }, 1000);
+        }, 900);
+      }
+    }
+    // ---------- Input handling ----------
+    document.addEventListener('keydown', (e)=>{
+      if (!acceptingInput || isBacktracking) return;
+      if (animating || questionActive) return;
+      for (let d of DIRS){
+        if (e.key === d.key){
+          const nx = gridX + d.dx, ny = gridY + d.dy;
+          if (isValid(nx, ny)){
+            targetX = nx; targetY = ny;
+            break;
+          }
+        }
+      }
+    });
+    // ---------- Animation & loop ----------
+    function animateGame(){
+      const now = Date.now();
+      if(now - lastTimeUpdate >= 1000){
+        const elapsed = Math.floor((now - gameStartTime)/1000);
+        const mins = Math.floor(elapsed / 60);
+        const secs = elapsed % 60;
+        timerEl.textContent = `Time: ${mins}:${secs.toString().padStart(2, '0')}`;
+        lastTimeUpdate = now;
+      }
+      // smooth player movement
+      const speed = isBacktracking ? 0.5 : (inThirdPerson ? 0.18 : 0.22);
+      posX += (targetX - posX) * speed;
+      posY += (targetY - posY) * speed;
+      animating = Math.abs(posX - targetX) > 0.01 || Math.abs(posY - targetY) > 0.01;
+      if (animating && acceptingInput && !questionActive && !isBacktracking) {
+        if (!stepSound.playing) {
+          stepSound.play().catch(e => {});
+        }
+      } else {
+        stepSound.pause();
+      }
+      if (!animating && !questionActive){
+        // Handle backtracking arrival
+        if (isBacktracking) {
+          posX = targetX;
+          posY = targetY;
+          targetX = posX;
+          targetY = posY;
+          isBacktracking = false;
+          acceptingInput = true;
+          gridX = Math.round(posX);
+          gridY = Math.round(posY);
+          oldGridX = gridX;
+          oldGridY = gridY;
+          history.push({x: gridX, y: gridY});
+          return;
+        }
+        const moved = Math.round(posX) !== oldGridX || Math.round(posY) !== oldGridY;
+        oldGridX = Math.round(posX);
+        oldGridY = Math.round(posY);
+        gridX = oldGridX;
+        gridY = oldGridY;
+        if (moved && !isBacktracking){
+          steps++;
+          stepsEl.textContent = `Steps: ${steps}`;
+          history.push({x: gridX, y: gridY});
+          if (steps % 7 === 0 && currentCheckpoint < NUM_CHECKPOINTS){
+            showQuestionAtCheckpoint();
+          }
+          if (!monsterDefeated && gridX === monster.x && gridY === monster.y && !isAtCheckpoint()) {
+            showDeath();
+          }
+        }
+        // Timer check
+        if (acceptingInput && !questionActive && currentCheckpoint < NUM_CHECKPOINTS && !monsterDefeated && (now - gameStartTime) > timeLimit) {
+          showTimeout();
+        }
+        // finish detection: if player reaches END after collecting all checkpoints
+        if (gridX === END.x && gridY === END.y && currentCheckpoint >= NUM_CHECKPOINTS){
+          clearInterval(monsterMoveInterval);
+          winSound.pause();
+          winSound.currentTime = 0;
+          winSound.play().catch(e => {});
+          const elapsed = Math.floor((now - gameStartTime) / 1000);
+          document.getElementById('finalScore').textContent = score;
+          document.getElementById('finalTime').textContent = elapsed;
+          document.getElementById('finalSteps').textContent = steps;
+          endScreen.style.display = 'flex';
+          acceptingInput = false;
+          if (musicOn) bgMusic.pause();
+        }
+      }
+      // camera smoothing: when third person, camera behind player (offset upwards) and zoomed
+      const worldCenterX = offsetX + posX*CS + CS/2;
+      const worldCenterY = offsetY + posY*CS + CS/2;
+      let camTargetX = worldCenterX;
+      let camTargetY = worldCenterY - (inThirdPerson ? 120 : 0); // raise camera target to show more ahead
+      cameraX += (camTargetX - cameraX) * 0.15;
+      cameraY += (camTargetY - cameraY) * 0.15;
+      // zoom smoothing
+      const targetZoom = inThirdPerson ? thirdPersonZoom : 1.0;
+      cameraZoom += (targetZoom - cameraZoom) * 0.1;
+      // draw onto main canvas with transforms
+      ctx.save();
+      ctx.clearRect(0,0,canvas.width,canvas.height);
+      // camera transform
+      ctx.translate(canvas.width/2, canvas.height/2);
+      ctx.scale(cameraZoom, cameraZoom);
+      ctx.translate(-cameraX, -cameraY);
+      // draw world
+      drawSceneTo(ctx, false);
+      ctx.restore();
+      // draw fog overlay (player centered)
+      drawFog();
+      requestAnimationFrame(animateGame);
+    }
+    function drawFog(){
+      // compute player screen position after camera transforms
+      const worldX = offsetX + posX*CS + CS/2;
+      const worldY = offsetY + posY*CS + CS/2;
+      const sx = (worldX - cameraX) * cameraZoom + canvas.width/2;
+      const sy = (worldY - cameraY) * cameraZoom + canvas.height/2;
+      // dark overlay with circular hole
+      ctx.save();
+      ctx.fillStyle = 'rgba(10,10,10,0.55)';
+      ctx.fillRect(0,0,canvas.width,canvas.height);
+      const grd = ctx.createRadialGradient(sx, sy, 20, sx, sy, 220*cameraZoom);
+      grd.addColorStop(0, 'rgba(0,0,0,0)');
+      grd.addColorStop(0.45, 'rgba(0,0,0,0.06)');
+      grd.addColorStop(1, 'rgba(0,0,0,0.95)');
+      ctx.globalCompositeOperation = 'destination-out';
+      ctx.fillStyle = grd;
+      ctx.beginPath();
+      ctx.arc(sx, sy, 220*cameraZoom, 0, Math.PI*2);
+      ctx.fill();
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.restore();
+    }
+    // ---------- Preview behavior ----------
+    // We'll show the previewFull overlay initially. It will render a scaled full-maze view into previewCanvas.
+    let previewRunning = true;
+    if (zoomSlider) {
+      zoomSlider.addEventListener('input', (e) => {
+        previewTargetZoom = parseFloat(e.target.value);
+      });
+    }
+    // Mouse panning for preview
+    previewCanvas.addEventListener('mousedown', (e) => {
+      if (!previewRunning) return;
+      isDragging = true;
+      lastMouseX = e.clientX;
+      lastMouseY = e.clientY;
+      previewCanvas.style.cursor = 'grabbing';
+    });
+    previewCanvas.addEventListener('mousemove', (e) => {
+      if (!isDragging || !previewRunning) return;
+      const deltaX = e.clientX - lastMouseX;
+      const deltaY = e.clientY - lastMouseY;
+      panX += deltaX;
+      panY += deltaY;
+      lastMouseX = e.clientX;
+      lastMouseY = e.clientY;
+    });
+    previewCanvas.addEventListener('mouseup', () => {
+      isDragging = false;
+      previewCanvas.style.cursor = 'grab';
+    });
+    previewCanvas.addEventListener('mouseleave', () => {
+      isDragging = false;
+      previewCanvas.style.cursor = 'default';
+    });
+    previewCanvas.style.cursor = 'grab';
+    function renderPreviewLoop(){
+      if (!previewRunning) return;
+      previewZoom += (previewTargetZoom - previewZoom) * 0.1;
+      // draw full maze into preview canvas
+      drawSceneTo(pctx, true);
+      requestAnimationFrame(renderPreviewLoop);
+    }
+    // Skip or wait end of overview then transition to cinematic third-person
+    function startOverview(){
+      // previewFull already visible at launch
+      previewRunning = true;
+      panX = 0;
+      panY = 0;
+      setMonsterInitialPos();
+      renderPreviewLoop();
+      // schedule cinematic after overviewTime
+      overviewTimeout = setTimeout(()=> beginCinematicToThirdPerson(), overviewTime);
+      // Skip button
+      previewSkip.onclick = ()=>{ clearTimeout(overviewTimeout); beginCinematicToThirdPerson(); };
+    }
+    function beginCinematicToThirdPerson(){
+      // stop preview rendering, hide preview overlay
+      previewRunning = false;
+      previewFull.style.display = 'none';
+      // reveal UI (remove muted-during-preview classes)
+      document.querySelectorAll('.muted-during-preview').forEach(el => { el.classList.remove('muted-during-preview'); });
+      // cinematic: zoom & pan from current full-maze center to player (smooth)
+      const duration = 1000;
+      const startTime = performance.now();
+      const startCameraX = (GW*CS)/2;
+      const startCameraY = (GH*CS)/2;
+      const startZoom = 1.0;
+      // set camera starting params
+      cameraX = startCameraX; cameraY = startCameraY; cameraZoom = startZoom;
+      function tick(now){
+        const t = Math.min(1, (now - startTime)/duration);
+        const eased = 1 - Math.pow(1 - t, 3);
+        // compute player world pos
+        const worldCenterX = offsetX + posX*CS + CS/2;
+        const worldCenterY = offsetY + posY*CS + CS/2;
+        const camTargetX = worldCenterX;
+        const camTargetY = worldCenterY - 120;
+        cameraX = startCameraX + (camTargetX - startCameraX)*eased;
+        cameraY = startCameraY + (camTargetY - startCameraY)*eased;
+        cameraZoom = startZoom + (thirdPersonZoom - startZoom) * eased;
+        if (t < 1) requestAnimationFrame(tick);
+        else {
+          // finish cinematic
+          inThirdPerson = true;
+          acceptingInput = true;
+          monsterMoveInterval = setInterval(moveMonster, 1000);
+          // start bg music
+          if (musicOn) bgMusic.play().catch(e => console.log('Autoplay prevented'));
+          // start main game render loop if not already
+        }
+      }
+      requestAnimationFrame(tick);
+    }
+    // ---------- Controls: start / restart ----------
+    function restartGame(){
+      if(monsterMoveInterval) clearInterval(monsterMoveInterval);
+      clearTimeout(overviewTimeout);
+      endScreen.style.display = 'none';
+      deathScreen.style.display = 'none';
+      thanksScreen.style.display = 'none';
+      timeoutScreen.style.display = 'none';
+      previewFull.style.display = 'flex';
+      previewRunning = true;
+      renderPreviewLoop();
+      document.querySelectorAll('.muted-during-preview').forEach(el => { el.classList.add('muted-during-preview'); });
+      // reset game state
+      score = 0; steps = 0; currentCheckpoint = 0; monsterLives = 10; monsterDefeated = false;
+      gameStartTime = Date.now();
+      lastTimeUpdate = gameStartTime;
+      timerEl.textContent = 'Time: 0:00';
+      posX = targetX = START.x; posY = targetY = START.y;
+      gridX = START.x; gridY = START.y;
+      history = [{x: START.x, y: START.y}];
+      oldGridX = START.x; oldGridY = START.y;
+      questionActive = false; acceptingInput = false; inThirdPerson = false; isBacktracking = false;
+      cameraZoom = 1.0; cameraX = (GW*CS)/2; cameraY = (GH*CS)/2;
+      previewZoom = 1.0;
+      previewTargetZoom = 1.0;
+      panX = 0;
+      panY = 0;
+      setMonsterInitialPos();
+      monsterLivesEl.textContent = `Monster: ${monsterLives}`;
+      // UI
+      scoreEl.textContent = `Score: ${score}`; stepsEl.textContent = `Steps: ${steps}`; checkpointEl.textContent = `Checkpoint: ${currentCheckpoint}/${NUM_CHECKPOINTS}`;
+      overlay.style.display = 'none';
+      previewSkip.onclick = ()=>{ clearTimeout(overviewTimeout); beginCinematicToThirdPerson(); };
+      overviewTimeout = setTimeout(()=> beginCinematicToThirdPerson(), overviewTime);
+      if (!musicOn) bgMusic.pause();
+    }
+    document.getElementById('restartBtn').addEventListener('click', restartGame);
+    document.getElementById('startBtn').addEventListener('click', ()=>{ /* show preview if hidden */ previewFull.style.display = 'flex'; clearTimeout(overviewTimeout); overviewTimeout = setTimeout(()=> beginCinematicToThirdPerson(), overviewTime); });
+    // Kick off the preview on page load
+    startOverview();
+    // ---------- Main loops ----------
+    // Start the main game animation loop (runs always, preview draws separately)
+    animateGame();
+    // ---------- Responsive preview size update on load/resize ----------
+    window.addEventListener('load', resizePreviewCanvas);
+    window.addEventListener('resize', resizePreviewCanvas);
+  </script>
+</body>
+</html>
